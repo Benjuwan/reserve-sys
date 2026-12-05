@@ -49,26 +49,34 @@
 ---
 
 ## 技術構成
-- @eslint/eslintrc@3.3.7
+- @eslint-react/eslint-plugin@5.30.8
+- @eslint/js@10.0.1
+- @next/eslint-plugin-next@16.5.0
 - @prisma/adapter-pg@7.10.1
 - @prisma/client@7.10.1
-- @types/node@26.6.6
+- @types/node@26.6.11
 - @types/react-dom@19.3.0
-- @types/react@19.3.0
+- @types/react@19.3.3
 - @types/uuid@10.0.0
-- @typescript-eslint/eslint-plugin@8.72.1
-- @typescript-eslint/parser@8.72.1
-- dotenv@18.0.9
-- eslint-config-next@16.4.3
-- eslint@9.39.5
-- jotai@3.0.1
-- next@16.4.3
+- dotenv@18.0.10
+- eslint-plugin-react-hooks@7.1.1
+- eslint@10.16.0
+- globals@17.15.0
+- jotai@3.1.0
+- next@16.5.0
 - pg@8.23.1
 - prisma@7.10.1
 - react-dom@19.3.1
 - react@19.3.1
+- typescript-eslint@8.74.0
 - typescript@6.0.3
 - uuid@14.0.3
+
+> [!NOTE]
+> `package.json` の `overrides` による間接依存の上書き（親パッケージが修正版に追従し次第、該当エントリを削除する方針）
+> - `postcss`（`^8.5.18`）：`next@16.5.0` が `postcss@8.5.23` を参照しているため上書き維持
+> - `@prisma/config > effect`（`^3.22.6`）：`@prisma/config@7.10.1` が `effect@3.20.0` に固定しており ReDoS 脆弱性（`GHSA-7589-6fvf-x4pw` / high）が発生するため、v3 系修正版へ上書き
+> - `mysql2`（`^3.24.5`）：`prisma@7.10.1` が `mysql2@3.24.4` を参照しているため上書き維持
 
 ---
 
