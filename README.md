@@ -49,43 +49,47 @@
 ---
 
 ## 技術構成
-- @eslint-react/eslint-plugin@5.30.8
+- @eslint-react/eslint-plugin@5.30.10
 - @eslint/js@10.0.1
-- @next/eslint-plugin-next@16.5.0
-- @prisma/adapter-pg@7.10.1
-- @prisma/client@7.10.1
-- @types/node@26.6.11
+- @next/eslint-plugin-next@16.5.3
+- @prisma/orm-family-sql@8.0.1
+- @prisma/orm-framework@8.0.1
+- @prisma/orm-postgres@8.0.1
+- @prisma/orm-target-postgres@8.0.1
+- @prisma/orm-toolchain@8.0.1
+- @types/node@26.6.12
+- @types/pg@8.23.1
 - @types/react-dom@19.3.0
-- @types/react@19.3.3
+- @types/react@19.3.4
 - @types/uuid@10.0.0
 - dotenv@18.0.10
 - eslint-plugin-react-hooks@7.1.1
-- eslint@10.16.0
-- globals@17.15.0
-- jotai@3.1.0
-- next@16.5.0
+- eslint@10.17.0
+- globals@17.15.1
+- jotai@3.1.1
+- next@16.5.3
 - pg@8.23.1
-- prisma@7.10.1
+- prisma@8.0.1
 - react-dom@19.3.1
 - react@19.3.1
-- typescript-eslint@8.74.0
+- temporal-polyfill@1.0.9
+- typescript-eslint@8.77.0
 - typescript@6.0.3
 - uuid@14.0.3
 
 > [!NOTE]
 > `package.json` の `overrides` による間接依存の上書き（親パッケージが修正版に追従し次第、該当エントリを削除する方針）
-> - `postcss`（`^8.5.18`）：`next@16.5.0` が `postcss@8.5.23` を参照しているため上書き維持
-> - `@prisma/config > effect`（`^3.22.6`）：`@prisma/config@7.10.1` が `effect@3.20.0` に固定しており ReDoS 脆弱性（`GHSA-7589-6fvf-x4pw` / high）が発生するため、v3 系修正版へ上書き
-> - `mysql2`（`^3.24.5`）：`prisma@7.10.1` が `mysql2@3.24.4` を参照しているため上書き維持
+> - `postcss`（`^8.5.18`）：`next@16.5.3` が `postcss@8.5.23` を参照しているため上書き維持
+> - `tar`（`^8.2.1`）：`prisma@8.0.1 > @prisma/compute-sdk@0.53.0 > @vercel/nft@1.11.18 > @mapbox/node-pre-gyp@2.0.3` が `tar@^7.4.0`（override 前解決版 `7.5.24`）を参照しており high 脆弱性（`tar <=8.0.1`）が発生するため、`^8.2.1` へ上書き
 
 ---
 
 > [!NOTE]
-> - Prismaクライアントを更新  
+> - Prisma Contract を更新  
 > **各種ライブラリのアップデート・アップグレードを行った後に`prisma`起因で立ち上がらなかったり、ビルドできなかったり**する場合  
-> 以下のコマンドでPrismaクライアントを更新して対応する
+> 以下のコマンドで Prisma Contract（`src/generated/contract.json`, `contract.d.ts`）を再生成して対応する
 ```bash
-npx prisma generate
+npx prisma contract emit
 ```
 
 ---
@@ -102,38 +106,24 @@ npx prisma generate
 ### Vercel / prisma
 1. Vercel に当該`GitHub`リポジトリをリンク（デプロイ）
 2. Vercel ダッシュボード内の[`Storage`]でデータベースを作成
-3. `prisma`の設定を行う
- - Prismaのインストール（※インストールしていない場合）
+3. `prisma`（Prisma 8 / `@prisma/orm-postgres`）の設定を行う
+ - Prisma 8 関連パッケージのインストール（※インストールしていない場合）
  ```bash
- # Prisma のプロジェクトを初めてセットアップするケース
- # CLI ツールとクライアントの両方をインストール
- npm install prisma @prisma/client
-
- # Prisma クライアントをインストールまたは更新するだけのケース
- # たとえば、本番環境やすでに Prisma CLI をセットアップ済みの場合
- npm install @prisma/client
+ # Prisma CLI（devDependencies）と PostgreSQL 向け ORM ランタイムをインストール
+ npm install -D prisma @types/pg
+ npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-toolchain @prisma/orm-family-sql @prisma/orm-target-postgres pg temporal-polyfill
  ```
 
- - Prismaの初期化
+ - Contract（`src/generated/contract.json`, `src/generated/contract.d.ts`）の生成
  ```bash
- npx prisma init
- ```
-
- - マイグレーションフォルダの生成
- ```bash
- npx prisma migrate dev --name init
- ```
-
- - クライアントの生成
- ```bash
- npx prisma generate
+ npx prisma contract emit
  ```
 
 > [!NOTE]  
-> - `prisma`の更新（アップデートコマンド）
+> - `prisma`（Prisma 8）の更新（アップデートコマンド）
 > ```bash
 > npm i --save-dev prisma@latest
-> npm i @prisma/client@latest
+> npm i @prisma/orm-postgres@latest @prisma/orm-framework@latest @prisma/orm-toolchain@latest @prisma/orm-family-sql@latest @prisma/orm-target-postgres@latest
 > ```
 
 4. `.env`, `.env.local`の設定をはじめ、Vercel での環境変数の設定も行う
@@ -154,35 +144,69 @@ NEXT_PUBLIC_API_URL="http://localhost:3000/"
 # データベース（postgresql）に関わる各種環境変数は[ Vercel ダッシュボード]-[当該プロジェクト名]-[Storage]ページの Quickstart 欄で確認
 ```
 
-5. `prisma`クライアントやスキーマの設定
+5. `prisma`クライアントやスキーマ・設定ファイルの構成（Prisma 8）
+- `prisma.config.ts` の設定（既存の `prisma/schema.prisma` を `prisma7Schema` 経由で読み込み、`src/generated` へ Contract を出力）
+```ts
+import 'dotenv/config';
+import { definePrismaConfig } from 'prisma/config';
+import {
+    defineConfig as ormConfig,
+    postgres18,
+    postgresDriver,
+    prisma7Schema,
+} from '@prisma/orm-postgres/config';
+
+export default definePrismaConfig({
+    orm: ormConfig({
+        contract: prisma7Schema('prisma/schema.prisma', {
+            requiredCapabilities: [...postgres18, ...postgresDriver],
+        }),
+        output: 'src/generated',
+        db: {
+            connection: process.env['DATABASE_URL']!,
+        },
+    }),
+});
+```
+
 - `prisma`クライアントの設定
   - `src/lib/prisma.ts`
 ```ts
-/* クライアントで prisma を通じてデータベースを操作・利用するための機能をインポート */
-import { PrismaClient } from '@prisma/client';
+import postgres, { type PostgresClient } from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from '@/generated/contract.d';
+import contractJson from '@/generated/contract.json' with { type: 'json' };
 
-/* グローバルスコープに PrismaClient のインスタンスを保持するための型定義 */
-const globalForPrisma = global as unknown as { prisma: PrismaClient };
+const contract = contractFromJson<Contract>(contractJson);
 
-/* PrismaClient のインスタンスが存在しない場合は新規作成 */
-export const prisma = globalForPrisma.prisma || new PrismaClient();
+const globalForPrisma = globalThis as unknown as {
+  prisma: PostgresClient<Contract> | undefined;
+};
 
-/**
- * 開発環境の場合のみ、グローバルオブジェクトに PrismaClient インスタンスを保持
- * これにより開発時のホットリロードで複数のインスタンスが作成されることを防ぐ
-*/
+const createPrismaClient = () => {
+  const url = process.env['DATABASE_URL'];
+  return postgres({
+    contract,
+    ...(url !== undefined && { url }),
+  });
+};
+
+const prisma = globalForPrisma.prisma ?? createPrismaClient();
+
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+
+export default prisma;
 ```
 
 - `prisma\schema.prisma`（スキーマ）の設定
 ```
 generator client {
-  provider = "prisma-client-js" // Prismaクライアントを生成するためのライブラリを指定
+  provider = "prisma-client"
+  output   = "../src/generated"
 }
 
 datasource db {
-  provider = "postgresql"           // 使用するDBの種類を指定（vercel postgresql）
-  url      = env("DATABASE_URL")    // データベースの参照先URL（.env の DATABASE_URL の値）
+  provider = "postgresql"
 }
 
 // データベースの（ Reservation ）テーブル内容とリンクさせるための設定
@@ -192,6 +216,7 @@ model Reservation {
   todoContent String                        // 予約内容
   edit        Boolean  @default(false)
   pw          String                        // 編集可否パスワード
+  person      String                        // 予約者／部署名
   rooms       String                        // 予約会議室名
   startTime   String                        // 開始時間 (hh:mm)
   finishTime  String                        // 終了時間 (hh:mm)
@@ -202,21 +227,17 @@ model Reservation {
 
 ### Vercel デプロイ時に`prisma`起因のエラー
 - `prisma`起因のエラー  
-Vercel の「`Node.js`の依存関係をキャッシュ」する働きによって「古い`Prisma Client`が使用されてしまって」デプロイエラーになっていた。（＝`Prisma Client`の自動生成が正しく実行されていなかった）
-
-```
-Error [PrismaClientInitializationError]: Prisma has detected that this project was built on Vercel, which caches dependencies. This leads to an outdated Prisma Client because Prisma's auto-generation isn't triggered. To fix this, make sure to run the `prisma generate` command during the build process.
-```
+Vercel の「`Node.js`の依存関係をキャッシュ」する働きや `src/generated/` の未生成によって、ビルド時に Contract 定義が最新化されない場合がある。
 
 - 解決策  
-`build`時に`prisma generate`で`Prisma Client`を新規制作するように変更する
+`build`時に`prisma contract emit`で Contract（`src/generated/contract.json`, `contract.d.ts`）を生成するように設定する
 
 ```diff
 {
   "scripts": {
     "dev": "next dev",
 -   "build": "next build",
-+   "build": "prisma generate && next build",
++   "build": "prisma contract emit && next build",
     ...
     ..
     .
@@ -280,31 +301,19 @@ npm i -g vercel
      4. 環境変数の設定  
      データベース接続に必要な環境変数を、 Vercel ダッシュボードで確認し、ローカル環境の`.env`, `.env.local`ファイルに設定。
      5. Vercel（を通じて連携しているデータベース`postgresql`）に接続
-     6. 以下注釈内容（`npx prisma db push`または`npx prisma migrate dev`）でデータベース（の中身）を反映
-
-> [!NOTE]  
-> 開発初期段階またはプロトタイプの場合は`npx prisma db push`で良いが、既に中身のある**本環境で機能しているデータベースの場合**は`npx prisma migrate dev`でなければならない。その理由を以下に記載します。
-
-- データの整合性と安全性
-  - `migrate dev`は、データ損失のリスクを最小限に抑えるように設計されている
-  - 変更の影響を事前に確認でき、危険な操作がある場合は警告が表示される
-- 変更の追跡と管理
-  - 各変更がSQLファイルとして記録されるため、どのような変更が行われたか常に把握できる
-  - 問題が発生した場合、変更履歴を追跡して原因特定が容易
-- チーム開発との整合性
-  - 他の開発者も同じマイグレーション履歴に従うことで、環境間の一貫性が保たれる
-  - 本番環境とステージング環境で同じ変更を確実に適用できる
-- ロールバックの可能性
-  - 問題が発生した場合、以前の状態に戻すことが可能
-  - `db push`ではこのような安全性は確保できません
+     6. Contract を生成し、必要に応じてマイグレーションを適用する
+```bash
+npx prisma contract emit
+npx prisma db migrate
+```
 
 > [!NOTE]  
 > - 上記フローを経ても予約登録機能が動かない場合  
 > 異なる開発環境（別PC）に更新内容を反映させる場合の注意事項です。  
 > 上記フローを経て、`git pull origin main`で当該リモートリポジトリと整合性を取ったのに**予約登録機能が動かない**場合は以下のコマンドを`ターミナル`で打つ。   WindowsPC でコマンドを実行した際に権限上のエラーが発生した場合は`コマンドプロンプト`で再度試してみる。
 > ```bash
-> # Prismaクライアントを更新して新しいスキーマを反映
-> npx prisma generate
+> # Prisma Contract を再生成して新しいスキーマを反映
+> npx prisma contract emit
 > ```
 
 ## データベースの仕様（テーブル）更新
@@ -312,11 +321,12 @@ npm i -g vercel
 - `prisma/schema.prisma`  `model`オブジェクトの内容を編集（登録内容を追加・削除）
 - `prisma/schema.prisma`の`model`オブジェクト編集後、以下のコマンドをターミナルに打つ  
 ```bash
-# マイグレーションファイルを作成し、データベースに変更を適用
-npx prisma migrate dev --name what_you_changed # --name 以降は任意の命名
+# Contract を再生成して新しいスキーマを反映
+npx prisma contract emit
 
-# Prismaクライアントを更新して新しいスキーマを反映
-npx prisma generate
+# マイグレーション計画の作成・適用
+npx prisma migration plan
+npx prisma db migrate
 ```
 
 > [!NOTE]  

@@ -11,11 +11,9 @@ export async function PUT(request: Request) {
         return NextResponse.json({ error: 'ID is required' }, { status: 400 });
     }
 
-    const reservation = await prisma.reservation.update({
-        where: {
-            id: id,
-        },
-        data: {
+    const reservation = await prisma.orm.public.Reservation
+        .where({ id })
+        .updateFirst({
             todoID: data.todoID,
             todoContent: data.todoContent,
             edit: data.edit,
@@ -24,8 +22,11 @@ export async function PUT(request: Request) {
             rooms: typeof data.rooms !== 'undefined' ? data.rooms : '',
             startTime: typeof data.startTime !== 'undefined' ? data.startTime : '',
             finishTime: typeof data.finishTime !== 'undefined' ? data.finishTime : '',
-        },
-    });
+        });
+
+    if (!reservation) {
+        return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
+    }
 
     return NextResponse.json(reservation);
 }
@@ -37,11 +38,9 @@ export async function DELETE(request: Request) {
         return NextResponse.json({ error: 'ID is required' }, { status: 400 });
     }
 
-    await prisma.reservation.delete({
-        where: {
-            id: id,
-        },
-    });
+    await prisma.orm.public.Reservation
+        .where({ id })
+        .deleteFirst();
 
     return NextResponse.json({ message: 'Deleted successfully' });
 }
